@@ -1196,10 +1196,10 @@ body.has-nav #hall .dock{position:sticky;bottom:calc(84px + env(safe-area-inset-
 <div id="updBar" class="upd" hidden><span>A new version of the app is ready.</span><button id="updGo" type="button">UPDATE ▸</button></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script src="assets.js?v=2026.11.16-4"></script><!-- keep ?v= equal to APP_VERSION -->
+<script src="assets.js?v=2026.12.28-1"></script><!-- keep ?v= equal to APP_VERSION -->
 <script type="module">
 // Bump APP_VERSION, version.json and the ?v= on assets.js together whenever new files are uploaded.
-const APP_VERSION = "2026.11.16-4";
+const APP_VERSION = "2026.12.28-1";
 // ======== Firebase web config ========
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyC4N6P_gt-SKvXhGk35--CxTsCQ4a9eHr8",
@@ -3391,14 +3391,14 @@ function loadWeeks() {
   })();
   return WEEKS.loading;
 }
-// the active week is the one whose start–end holds today (Tehran, the day flips at 04:00)
-const activeWeek = (key = dayKey(now())) => (WEEKS.list || []).find(w => w.start <= key && key <= w.end) || null;
 // weeks that have started: they stand on the shelf and stay readable for good
 const shelfWeeks = (key = dayKey(now())) => (WEEKS.list || []).filter(w => w.start <= key);
+// a topic opens on its start date and never closes. The open one = the topic picked on this phone, or the newest
+const activeWeek = () => { const l = shelfWeeks(), id = lsGet("squad-topic"); return l.find(w => w.id === id) || l.at(-1) || null; };
 const spWeekNo = w => +String(w.id).replace(/\D/g, "") || 0;
 const bookUrl = (w, ext) => `books/${encodeURIComponent(w.id)}.${ext}`;
 const pdfName = w => `Study-Squad-${w.id}-${String(w.topic).replace(/[^A-Za-z0-9]+/g, "-")}.pdf`;
-const weekDates = w => `${fmtDate(w.start, { day: "numeric" })}–${fmtDate(w.end, { day: "numeric", month: "short" })}`;
+const weekDates = w => `open since ${fmtDate(w.start, { day: "numeric", month: "short" })}`;
 // the case file has 6 stamps; slices 2–6 write squad/speaking/<week>/progress/<member>
 const STAMPS = ["p1", "p2", "p3", "easy", "medium", "strong"];
 const spProg = (w, id) => ((((state.speaking || {})[w.id] || {}).progress || {})[id]) || {};
@@ -3410,16 +3410,15 @@ const avatars = (ids, size = 30) => PEOPLE.map(p => `<img class="px${ids.include
 function renderSpeak() {
   const w = activeWeek();
   $("spWeek").hidden = !w;
-  if (w) $("spWeek").textContent = `Week ${spWeekNo(w)}`;
+  if (w) $("spWeek").textContent = `Topic ${spWeekNo(w)}`;
   if (!WEEKS.list) {
     if (!WEEKS.loading && !WEEKS.err) loadWeeks();
     return put($("spBody"), WEEKS.err
-      ? `<div class="sp-msg">${pi("mic", 6)}<span>Couldn't load this week's case.<br><span class="muted">Is your VPN on?</span></span><button type="button" class="btn2" data-sp="retry">Try again</button></div>`
+      ? `<div class="sp-msg">${pi("mic", 6)}<span>Couldn't load the case file.<br><span class="muted">Is your VPN on?</span></span><button type="button" class="btn2" data-sp="retry">Try again</button></div>`
       : `<div class="sp-msg">${pi("mic", 6)}<span class="muted">Opening the case file…</span></div>`);
   }
   if (!w) {
-    const past = shelfWeeks().at(-1);
-    return put($("spBody"), `<div class="sp-msg">${pi("mic", 6)}<b class="pixel" style="font-size:20px">NO CASE THIS WEEK</b><span class="muted">The next case file isn't out yet.${past ? `<br>Past books are on the shelf in the study hall.` : ""}</span></div>`);
+    return put($("spBody"), `<div class="sp-msg">${pi("mic", 6)}<b class="pixel" style="font-size:20px">NO CASE YET</b><span class="muted">The first case file isn't out yet.</span></div>`);
   }
   const p = spProg(w, me), n = stampsOf(w, me), parts = [
     { k: "p1", t: "Part 1 · 6 quick questions", sub: `${(w.part1 || []).length || 6} questions · 20–30 sec each` },
@@ -3428,8 +3427,10 @@ function renderSpeak() {
   ];
   const cur = parts.find(x => !p[x.k]);
   let h = `<div class="stage">${stageHtml(me, false)}</div>`;
+  const topics = shelfWeeks();
+  if (topics.length > 1) h += `<div class="mx-tabs" role="group" aria-label="Topic" style="width:100%;margin-top:12px;overflow-x:auto">${topics.map(x => `<button type="button" data-topic="${esc(x.id)}" class="${x === w ? "on" : ""}" aria-pressed="${x === w}">${esc(String(x.topic).toUpperCase())}</button>`).join("")}</div>`;
   h += `<div class="sp-case"><span class="tab">CASE FILE #${esc(w.caseNo || "")}</span>
-    <div class="row"><div><small>THIS WEEK'S CASE</small><h2>${esc(String(w.topic).toUpperCase())}</h2></div>
+    <div class="row"><div><small>THE CASE</small><h2>${esc(String(w.topic).toUpperCase())}</h2></div>
     <div class="n">${n}/6<small>to close the case</small></div></div>
     <div class="sp-pbar"><i class="${n ? "" : "z"}" style="width:${n / 6 * 100}%"></i></div></div>`;
   h += `<div class="sp-h">Speak</div>`;
@@ -3440,7 +3441,7 @@ function renderSpeak() {
       <div><b>${x.t}</b><small>${done ? "voice sent · tap to listen back" : x.sub}</small></div>${isCur ? `<span class="go">GO ›</span>` : ""}</button>`;
   });
   const voices = answerGroups(w).filter(g => g.m !== me).length;
-  h += `<button type="button" class="sp-row" data-sp="lb">${pi("play", 3)}<div><b>Listen back</b><small>${voices ? `${voices} voice${voices === 1 ? "" : "s"} from the squad this week` : "the squad's voices land here"}</small></div><span class="go">›</span></button>`;
+  h += `<button type="button" class="sp-row" data-sp="lb">${pi("play", 3)}<div><b>Listen back</b><small>${voices ? `${voices} voice${voices === 1 ? "" : "s"} from the squad` : "the squad's voices land here"}</small></div><span class="go">›</span></button>`;
   h += `<div class="sp-h">Word tests</div><div class="sp-tests">`;
   const LV = { 1: "var(--green)", 2: "var(--lav)", 3: "var(--yellow)" }, NM = { easy: "Easy", medium: "Medium", strong: "Strong" };
   (w.levels || []).forEach(l => {
@@ -3450,7 +3451,7 @@ function renderSpeak() {
       <small>${typeof best === "number" ? `best ${best}/10` : "pass = 7/10"}<br>${esc(l.name)}</small></button>`;
   });
   h += `</div><div class="sp-closed"><span class="sp-h" style="margin:0">Case closed by</span><span class="sp-avs">${avatars(closedBy(w))}</span></div>`;
-  h += `<span class="sp-note">${esc(fmtDate(w.start, { weekday: "short", day: "numeric", month: "short" }))} – ${esc(fmtDate(w.end, { weekday: "short", day: "numeric", month: "short" }))} · the book stays on the shelf in the study hall</span>`;
+  h += `<span class="sp-note">No deadline: this topic stays open · its book is on the shelf in the study hall</span>`;
   put($("spBody"), h);
 }
 
@@ -3472,11 +3473,10 @@ function renderShelf() {
   const weeks = shelfWeeks(key);
   card.hidden = !weeks.length;
   if (!weeks.length) return;
-  const act = activeWeek(key);
   let h = `<div class="row-h"><b style="font-size:15px">The squad shelf</b><small>tap a book</small></div><div class="shelf">`;
   weeks.forEach(w => {
     const red = closedBy(w).includes(me);
-    h += `<button type="button" class="spine${red ? " red" : ""}" data-shelf="${esc(w.id)}" aria-label="${esc(w.topic)}, week ${spWeekNo(w)}${red ? ", closed by you" : ""}">${w === act ? `<i class="new">NEW</i>` : ""}<span>${esc(String(w.topic).toUpperCase())} · WK ${spWeekNo(w)}</span></button>`;
+    h += `<button type="button" class="spine${red ? " red" : ""}" data-shelf="${esc(w.id)}" aria-label="${esc(w.topic)}, week ${spWeekNo(w)}${red ? ", closed by you" : ""}">${key <= w.end ? `<i class="new">NEW</i>` : ""}<span>${esc(String(w.topic).toUpperCase())} · WK ${spWeekNo(w)}</span></button>`;
   });
   for (let i = weeks.length; i < 8; i++) h += `<i class="spine blank" aria-hidden="true"></i>`;
   put(card, h + "</div>");
@@ -3689,7 +3689,7 @@ function p1SumHtml(w) {
     if (P1.pick || !c) h += `<button type="button" class="sp-ans${c ? " pick" : " skip"}" data-p1="go:${k}"><span class="sp-num">${k + 1}</span><div><b>${esc(q.short)}</b><small>${c ? "tap to record again" : "skipped · tap to answer"}</small></div>${c ? `<span class="d">${fmtSec(c.dur)}</span>` : ""}</button>`;
     else h += `<div class="sp-ans">${playBtn("d:" + q.id)}<div><b>${k + 1}. ${esc(q.short)}</b></div><span class="d">${fmtSec(c.dur)}</span></div>`;
   });
-  h += `<span class="sp-note">Sending shares your voices with the squad. Voices are kept for 2 weeks after the week ends.</span>`;
+  h += `<span class="sp-note">Sending shares your voices with the squad. Voices are kept for at least 2 weeks.</span>`;
   h += `<div class="sp-acts"><button type="button" class="btn2" data-p1="pick">${P1.pick ? "Done" : "Redo one"}</button><button type="button" class="big pixel" data-p1="send"${got.length && !P1.sending ? "" : " disabled"}>${P1.sending ? "SENDING…" : "SEND TO SQUAD ▶"}</button></div>`;
   return h;
 }
@@ -3734,7 +3734,6 @@ async function p1Send(w) {
     paths[`squad/speaking/${w.id}/answers/${me}/${cid}`] = { part: 1, qId: q.id, dur: c.dur, at, sent: true, send };
   });
   paths[`squad/speaking/${w.id}/progress/${me}/p1`] = at;
-  paths[`squad/speaking/weeks/${w.id}/end`] = w.end;          // for the 2-week voice clean-up (slice 6)
   try { await store.sendVoices(paths); }
   catch (e) {
     console.error(e); P1.sending = false; render();
@@ -3765,7 +3764,7 @@ const whenTxt = at => {
 };
 function renderSplb() {
   const w = activeWeek();
-  if (!w) { put($("splbCase"), ""); return put($("splbBody"), `<div class="sp-msg">${pi("mic", 6)}<b class="pixel" style="font-size:20px">NO CASE THIS WEEK</b></div>`); }
+  if (!w) { put($("splbCase"), ""); return put($("splbBody"), `<div class="sp-msg">${pi("mic", 6)}<b class="pixel" style="font-size:20px">NO CASE YET</b></div>`); }
   put($("splbCase"), casePill(w, me));
   const groups = answerGroups(w), mineToo = !GHOST, mine = groups.filter(g => mineToo && g.m === me), others = groups.filter(g => !(mineToo && g.m === me));
   const short = id => ((w.part1 || []).find(q => q.id === id) || {}).short || id;
@@ -3779,12 +3778,12 @@ function renderSplb() {
     else h += `<div class="sp-mine"><b style="font-size:15px">You haven't sent a voice yet.</b><button type="button" class="big pixel" data-lb="p1" style="width:auto;height:52px;font-size:18px">RECORD PART 1 ▶</button></div>`;
   }
   h += `<div class="sp-h">The squad's answers</div>`;
-  if (!others.length) h += `<span class="sp-note" style="text-align:left">Nobody else has sent a voice yet this week.</span>`;
+  if (!others.length) h += `<span class="sp-note" style="text-align:left">Nobody else has sent a voice yet.</span>`;
   others.forEach(g => {
     const exp = LB.expired.has(g.key);
     h += `<div class="sp-ans"><img class="px av" src="${(A.chars || {})[g.m] || ""}" alt="">${playBtn(g.key, exp)}<div><b>${esc(BY[g.m].name)} · Part ${g.part} · ${fmtSec(g.dur)}</b><small>${exp ? "voice expired · feedback kept" : `${esc(whenTxt(g.at))}${g.clips.length > 1 ? ` · ${g.clips.length} answers` : ""}`}</small></div></div>`;
   });
-  h += `<span class="sp-note">Voices are kept for 2 weeks after the week ends.</span>`;
+  h += `<span class="sp-note">Voices are kept for at least 2 weeks.</span>`;
   put($("splbBody"), h);
 }
 function playKey(key) {
@@ -4140,6 +4139,7 @@ $("sceneArt").addEventListener("click", e => {
 });
 $("speak").addEventListener("click", e => {
   const b = e.target.closest("[data-book]"); if (b) return openBook(b.dataset.book);
+  const tp = e.target.closest("[data-topic]"); if (tp) { lsSet("squad-topic", tp.dataset.topic); LB.banner = ""; return render(); }
   const d = e.target.closest("[data-sp]")?.dataset.sp;
   if (d === "retry") return loadWeeks();
   if (d === "p1") { const w = activeWeek(); if (!w) return; return (GHOST || spProg(w, me).p1) ? go("splb") : openPart1(w).catch(showErr); }

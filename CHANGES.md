@@ -1,3 +1,13 @@
+# Study Squad 2026.12.28-1 · Speaking topics never close
+
+1. **The Speaking Corner is open again.** The Crime topic had closed on 21 Nov, so everyone saw "NO CASE THIS WEEK".
+   A topic now opens on its start date and **stays open**: record Part 1 and listen back whenever you like.
+2. When there are two topics or more, tabs under the stage let you switch between them. The newest one opens first.
+3. The page no longer shows the week's dates, and voices no longer depend on the end of the week.
+4. Part 2, Part 3 and the word tests are still to come: their buttons say so.
+
+---
+
 # Study Squad 2026.11.16-4 · Speaking Corner, part 2: record Part 1 and listen back
 
 1. **The stage**: the Speaking Corner opens on the stage with you at the mic. While you record, the ON AIR sign
