@@ -2,7 +2,7 @@
 
 One file per week: `content/weeks/week-NN-<topic>.json`. Adding a week = adding a file + building its book. No code change.
 The app loads the weeks listed in `content/weeks/index.json`; the build command below rewrites that list from the `week-*.json` files.
-Weeks must not overlap: the active week is the one whose `start`–`end` holds today.
+A topic opens on its `start` date and never closes; the newest one opens first. `end` only sets how long its book shows the NEW tag.
 
 | Field | Type | Notes |
 |---|---|---|

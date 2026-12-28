@@ -34,7 +34,7 @@ Pass = 7/10 or more. Order is suggested, **not locked**.
 - **The book is readable from day 1.** It is the study material, so never lock it.
 - Closing the case adds the CASE CLOSED stamp to *your* copy on the shelf, puts your avatar in “closed by”, and plays the case-closed moment.
 
-Active week = the JSON whose `start`–`end` contains today (Asia/Tehran). Past weeks stay on the shelf and stay readable.
+**A topic never closes** (changed 28 Dec 2026): it opens on its `start` date and stays open for recording. The open topic = the one picked on this phone (`squad-topic` in localStorage), or the newest. `end` only decides how long the book carries the NEW tag.
 
 ## 3. Screens (follow `docs/mockups/`)
 
@@ -120,7 +120,7 @@ Active week = the JSON whose `start`–`end` contains today (Asia/Tehran). Past 
 - **Download**: a link to `books/<weekId>.pdf` with the `download` attribute.
 - **Bookcase** (the painted bookcase in the Study Hall scene, no separate shelf card):
   - Every week that has started turns one painted book into a **real** book in the **second row, from the left** (Week 1 = Crime is the first). When the left compartment is full, the next books continue in the middle and right compartments of the same row.
-  - A real book: red cloth, gold bands, gold mark. The current week has a small yellow tag above it: “NEW · CRIME”.
+  - A real book: red cloth, gold bands, gold mark. The newest topic has a small yellow tag above it: “NEW · CRIME” in its first week, then just “CRIME”.
   - Tapping the book (or its tag) opens a sheet: cover, title, week and dates, the line “47 words · 3 levels · Part 1–3 models · 30-question word tests”, avatars that closed it, and the buttons “Read” / “DOWNLOAD PDF”.
 
 ## 4. Recording (the risky part: build and test this first)
@@ -133,7 +133,7 @@ Active week = the JSON whose `start`–`end` contains today (Asia/Tehran). Past 
 - Test on iPhone Safari and Android Chrome before calling the recorder slice done.
 
 ## 5. Voice retention: 2 weeks
-- A week’s voices are deleted **14 days after that week’s `end` date**. Week 1 (ends 21 Nov) is deleted from 5 Dec.
+- **Changed 28 Dec 2026:** topics no longer end, so count 14 days from **each voice’s own `at`**, never from the week’s `end` (that would delete new voices at once). The clean-up is not built yet; the notes below that use `end` need this change too.
 - No Cloud Functions on Spark, so cleanup runs on the client: on app open, any signed-in member deletes `voices/{weekId}` for every week where `today > end + 14 days`. It must be idempotent and safe if two members run it at the same time.
 - Rules: deleting an expired week is allowed for any authenticated member (check against `squad/speaking/weeks/{weekId}/end`, written when the week first loads). Writing to `voices/{weekId}/{memberId}` is allowed only for that member.
 - Metadata (answers, reactions, feedback, progress) is **kept**.
@@ -145,7 +145,7 @@ Active week = the JSON whose `start`–`end` contains today (Asia/Tehran). Past 
 voices/{weekId}/{memberId}/{clipId}: { data, mime, dur, at }
 
 squad/speaking/weeks/{weekId}: { end }
-squad/speaking/{weekId}/answers/{memberId}/{clipId}: { part: 1|2|3, qId, dur, at, sent: bool }
+squad/speaking/{weekId}/answers/{memberId}/{clipId}: { part: 1|2|3, qId, dur, at, sent: bool, send }   (send = one id per send: Part 1's answers play as one row)
 squad/speaking/{weekId}/progress/{memberId}: { p1, p2, p3, easy, medium, strong, closedAt }
 squad/speaking/{weekId}/reactions/{memberId_clipId}/{fromMemberId}: "clap" | "flame" | "bulb" | "laugh"
 squad/speaking/{weekId}/feedback/{memberId_clipId}/{fromMemberId}: { well, upgrade, at }

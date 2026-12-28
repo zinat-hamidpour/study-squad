@@ -1,8 +1,34 @@
-# Study Squad 2026.11.16-4 · The Crime book lives in the hall's bookcase
+# Study Squad 2026.12.28-2 · The Crime book lives in the hall's bookcase
 
-1. The Crime book is now a **real book in the bookcase** of the study hall: second row, first from the left, with a
-   small "NEW · CRIME" tag. Tap it → Read or DOWNLOAD PDF. Every new week adds the next book beside it.
+1. The Crime book is now a **real book in the bookcase** of the study hall: second row, first from the left, red with
+   gold bands and a small tag with its name. Tap it → Read or DOWNLOAD PDF. Every new topic adds the next book beside it.
 2. The separate shelf card under the hall scene is gone.
+
+---
+
+# Study Squad 2026.12.28-1 · Speaking topics never close
+
+1. **The Speaking Corner is open again.** The Crime topic had closed on 21 Nov, so everyone saw "NO CASE THIS WEEK".
+   A topic now opens on its start date and **stays open**: record Part 1 and listen back whenever you like.
+2. When there are two topics or more, tabs under the stage let you switch between them. The newest one opens first.
+3. The page no longer shows the week's dates, and voices no longer depend on the end of the week.
+4. Part 2, Part 3 and the word tests are still to come: their buttons say so.
+
+---
+
+# Study Squad 2026.11.16-4 · Speaking Corner, part 2: record Part 1 and listen back
+
+1. **The stage**: the Speaking Corner opens on the stage with you at the mic. While you record, the ON AIR sign
+   lights up.
+2. **Part 1 · 6 quick questions**: tap the mic and answer out loud. A timer, a live waveform and a bar with the
+   sweet spot (0:20–0:30) show while you talk; it stops by itself at 0:40. Listen to your answer, Redo it, or Skip
+   a question. The first tap asks for the microphone; if it's blocked, the app tells you how to allow it.
+3. After the last question: **6 / 6 ANSWERED** with your total and average time, play each answer, "Redo one",
+   then **SEND TO SQUAD**. Sending stamps your case file (1/6). Unsent answers stay on your phone even if you close
+   the app.
+4. **Listen back**: your answers (with "save my voice" to keep a file) and the squad's answers, newest first.
+   Voices download only when you press play. Voices are kept for 2 weeks after the week ends.
+5. Zinat: the voices need a **new database rule**: see CLAUDE.md rule 2. Publish it **before** merging this.
 
 ---
 
