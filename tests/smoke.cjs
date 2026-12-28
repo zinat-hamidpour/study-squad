@@ -377,7 +377,7 @@ async function speakingCorner(browser, base) {
   await pickMe(page, "farzad"); await nav(page, "speak"); await page.clock.runFor(600);
   const hub = await page.$eval("#spBody", x => x.textContent);
   ok(/CASE FILE #01/.test(hub) && /CRIME/.test(hub) && /0\/6/.test(hub), "hub: case file #01 · CRIME · 0/6");
-  ok(await page.$eval("#spWeek", x => !x.hidden && x.textContent === "Week 1"), "hub: Week 1 pill");
+  ok(await page.$eval("#spWeek", x => !x.hidden && x.textContent === "Topic 1"), "hub: Topic 1 pill");
   ok(await page.$$eval("#spBody .sp-row", x => x.length) === 4 && await page.$$eval("#spBody .sp-row.cur", x => x.length) === 1, "hub: Part 1/2/3 + Listen back, Part 1 is current");
   ok(await page.$$eval("#spBody [data-book]", x => x.length) === 0, "hub: no book button (books live only on the study hall shelf)");
   ok(await page.$$eval("#spBody .sp-test", x => x.length) === 3, "hub: 3 word-test tiles");
@@ -387,7 +387,7 @@ async function speakingCorner(browser, base) {
   ok(await page.$$eval("#shelfCard [data-shelf]", x => x.length) === 1 && await page.$$eval("#shelfCard .new", x => x.length) === 1, "hall: one spine on the shelf, tagged NEW");
   await page.click("#shelfCard [data-shelf]"); await page.clock.runFor(300);
   const sh = await page.$eval("#shBody", x => x.textContent);
-  ok(/CRIME/.test(sh) && /Week 1 · 15–21 Nov/.test(sh) && /47 words · 3 levels · Part 1–3 models · 30-question word tests/.test(sh), "shelf sheet: title, week, dates and contents");
+  ok(/CRIME/.test(sh) && /Week 1 · open since 15 Nov/.test(sh) && /47 words · 3 levels · Part 1–3 models · 30-question word tests/.test(sh), "shelf sheet: title, week, dates and contents");
   ok(await page.$eval('#shBody a[download]', a => a.getAttribute("href")) === "books/week-01.pdf", "shelf sheet: DOWNLOAD PDF");
   await page.click("#shBody [data-book]"); await page.clock.runFor(800);
   const bk = await page.evaluate(() => ({ on: document.getElementById("bookView").classList.contains("on"), sheet: document.getElementById("shelfSheet").classList.contains("on"), src: document.getElementById("bkFrame").src, pdf: document.getElementById("bkPdf").getAttribute("href"), dl: document.getElementById("bkPdf").hasAttribute("download") }));
@@ -403,10 +403,32 @@ async function speakingCorner(browser, base) {
   // before the first week: no case, and no book on the shelf yet
   page = await openPage(browser, base, { mode: "demo", when: DAYS.Wednesday, me: "niloufar" });
   await pickMe(page, "niloufar"); await nav(page, "speak"); await page.clock.runFor(600);
-  ok(/NO CASE THIS WEEK/.test(await page.$eval("#spBody", x => x.textContent)), "11 Nov (before week 1): NO CASE THIS WEEK");
+  ok(/NO CASE YET/.test(await page.$eval("#spBody", x => x.textContent)), "11 Nov (before the first topic): NO CASE YET");
   await nav(page, "hall");
   ok(await page.$eval("#shelfCard", x => x.hidden), "11 Nov: the shelf waits for the first book");
   await finish(page, "no week");
+  // long after the topic's own week: it is still open, Part 1 can be recorded, and its book is no longer NEW
+  page = await openPage(browser, base, { mode: "demo", when: "2026-12-28T15:00:00+03:30", me: "farzad" });
+  await pickMe(page, "farzad"); await nav(page, "speak"); await page.clock.runFor(600);
+  ok(/CRIME/.test(await page.$eval("#spBody", x => x.textContent)), "28 Dec: the Crime topic is still open");
+  ok(await page.$$eval("#spBody [data-topic]", x => x.length) === 0, "one topic: no topic tabs");
+  await page.click('#spBody [data-sp="p1"]'); await page.clock.runFor(300); await page.waitForTimeout(300); await page.clock.runFor(300);
+  ok(/QUESTION 1 OF 6/.test(await page.$eval("#sp1Body", x => x.textContent)), "28 Dec: Part 1 opens");
+  await nav(page, "hall");
+  ok(await page.$$eval("#shelfCard [data-shelf]", x => x.length) === 1 && await page.$$eval("#shelfCard .new", x => x.length) === 0, "28 Dec: the book is on the shelf, without NEW");
+  await finish(page, "always open");
+  // two topics: the newest opens first, the older one can be picked
+  const w1 = JSON.parse(fs.readFileSync(path.join(ROOT, "content/weeks/week-01-crime.json"), "utf8"));
+  page = await openPage(browser, base, { mode: "demo", when: "2026-12-28T15:00:00+03:30", me: "farzad" });
+  await page.route(/content\/weeks\/index\.json/, r => r.fulfill({ json: ["week-01-crime.json", "week-02-test.json"] }));
+  await page.route(/week-02-test\.json/, r => r.fulfill({ json: { ...w1, id: "week-02", topic: "Travel", caseNo: "02", start: "2026-12-20", end: "2026-12-26" } }));
+  await page.reload(); await page.clock.runFor(2500);
+  await pickMe(page, "farzad"); await nav(page, "speak"); await page.clock.runFor(600);
+  const title = () => page.$eval("#spBody .sp-case h2", x => x.textContent);
+  ok(await title() === "TRAVEL" && await page.$$eval("#spBody [data-topic]", x => x.length) === 2, "two topics: tabs show, the newest is open");
+  await page.click('#spBody [data-topic="week-01"]'); await page.clock.runFor(400);
+  ok(await title() === "CRIME", "two topics: the older one can be picked");
+  await finish(page, "two topics");
 }
 
 async function speakingRecorder(browser, base) {
@@ -443,7 +465,7 @@ async function speakingRecorder(browser, base) {
   const voices = Object.values(((D.voices || {})["week-01"] || {}).arian || {}), answers = Object.values((((D.squad.speaking || {})["week-01"] || {}).answers || {}).arian || {});
   ok(voices.length === 2 && voices.every(v => v.data && /^audio\//.test(v.mime) && v.dur > 0), `2 voices saved under voices/week-01/arian (${voices.map(v => v.mime + " " + v.dur + "s").join(", ")})`);
   ok(answers.length === 2 && answers.every(a => a.part === 1 && a.sent && !a.data), "2 answer cards under squad/speaking (no audio in them)");
-  ok(D.squad.speaking["week-01"].progress.arian.p1 && D.squad.speaking.weeks["week-01"].end === "2026-11-21", "Part 1 stamped; the week's end is saved for the clean-up");
+  ok(D.squad.speaking["week-01"].progress.arian.p1, "Part 1 stamped");
   ok((await denied(page)).length === 0, `no refused writes (voices)${(await denied(page)).length ? " → " + (await denied(page)).join(", ") : ""}`);
   ok(/Part 1 sent · case file 1\/6 stamped/.test(await page.$eval("#splbBody", x => x.textContent)) && /CASE 1\/6/.test(await page.$eval("#splbCase", x => x.textContent)), "listen back: Part 1 sent · case file 1/6 stamped");
   ok(await page.$$eval("#splbBody [data-save]", x => x.length) === 2, "your 2 answers, each with save my voice");

@@ -37,7 +37,7 @@ the climb (together) · notes + board · speaking corner · speaking: stage, rec
    Every phone signs in with Firebase **Anonymous Auth** (`signInAnonymously`) before it touches the database.
    Rules (Firebase console → Realtime Database → Rules), with `voices` added for the speaking recorder:
    `{"rules":{"squad":{".read":"auth != null","$section":{"$key":{".write":"auth != null"}}},"voices":{"$week":{".read":"auth != null",".write":"auth != null && !newData.exists()","$member":{"$clip":{".write":"auth != null"}}}}}}`
-   (a whole `voices/<week>` may only be deleted: that is the 2-week clean-up). Export a JSON backup before any rule change.
+   (a whole `voices/<week>` may only be deleted; topics have no end date, so a future clean-up must count from each voice's `at`). Export a JSON backup before any rule change.
    **Publish rules only after the auth version is live on all phones** (a phone still on the old version can't sign
    in, so it would lose all access). Anonymous sign-in must be enabled in Firebase console → Authentication.
    `tests/fake-firebase/` enforces these rules (no reads or writes without a signed-in user).
